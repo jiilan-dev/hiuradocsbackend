@@ -2,12 +2,12 @@ import { eq } from "drizzle-orm";
 import { db } from "../db";
 import { users, type User, type NewUser } from "../db/schema";
 import { hashPassword, verifyPassword } from "../lib/password";
-import { 
-  generateTokenPair, 
+import {
+  generateTokenPair,
   refreshTokens as refreshTokensPair,
   invalidateTokens,
   invalidateAllSessions,
-  type TokenPair 
+  type TokenPair
 } from "../lib/jwt";
 
 export interface RegisterInput {
@@ -60,6 +60,7 @@ export async function registerUser(input: RegisterInput): Promise<AuthResponse> 
       username,
       password: hashedPassword,
       fullName,
+      role: "user", // Explicitly enforce user role, ignoring any input
     })
     .returning();
 
@@ -70,6 +71,7 @@ export async function registerUser(input: RegisterInput): Promise<AuthResponse> 
     userId: newUser.id,
     email: newUser.email,
     username: newUser.username,
+    role: newUser.role,
   });
 
   // Return user without password
@@ -111,6 +113,7 @@ export async function loginUser(input: LoginInput): Promise<AuthResponse> {
     userId: user.id,
     email: user.email,
     username: user.username,
+    role: user.role,
   });
 
   // Return user without password

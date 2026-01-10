@@ -8,6 +8,7 @@ export const UserSchema = z
     username: z.string(),
     fullName: z.string().nullable(),
     avatarUrl: z.string().nullable(),
+    role: z.enum(["user", "admin"]).default("user"),
     isActive: z.boolean(),
     isVerified: z.boolean(),
     createdAt: z.string().datetime(),
@@ -27,6 +28,7 @@ export const RegisterSchema = z
       .openapi({ example: "john_doe" }),
     password: z.string().min(8).openapi({ example: "password123" }),
     fullName: z.string().optional().openapi({ example: "John Doe" }),
+    // role: z.enum(["user", "admin"]).optional().default("user"), // Optional: Allow setting role on register? Maybe for seed only. keeping commented for now to enforce default user.
   })
   .openapi("RegisterInput");
 
@@ -44,17 +46,17 @@ export const AuthResponseSchema = z
     message: z.string(),
     data: z.object({
       user: UserSchema.omit({ isActive: true, updatedAt: true }),
-      accessToken: z.string().openapi({ 
+      accessToken: z.string().openapi({
         description: "JWT access token",
-        example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." 
+        example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
       }),
-      accessTokenExpiresIn: z.number().openapi({ 
+      accessTokenExpiresIn: z.number().openapi({
         description: "Access token expiration time in seconds",
-        example: 900 
+        example: 900
       }),
-      refreshTokenExpiresIn: z.number().openapi({ 
+      refreshTokenExpiresIn: z.number().openapi({
         description: "Refresh token expiration time in seconds (stored in httpOnly cookie)",
-        example: 604800 
+        example: 604800
       }),
     }),
   })
@@ -65,17 +67,17 @@ export const TokenRefreshResponseSchema = z
     success: z.boolean(),
     message: z.string(),
     data: z.object({
-      accessToken: z.string().openapi({ 
+      accessToken: z.string().openapi({
         description: "New JWT access token",
-        example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." 
+        example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
       }),
-      accessTokenExpiresIn: z.number().openapi({ 
+      accessTokenExpiresIn: z.number().openapi({
         description: "Access token expiration time in seconds",
-        example: 900 
+        example: 900
       }),
-      refreshTokenExpiresIn: z.number().openapi({ 
+      refreshTokenExpiresIn: z.number().openapi({
         description: "New refresh token expiration time in seconds",
-        example: 604800 
+        example: 604800
       }),
     }),
   })

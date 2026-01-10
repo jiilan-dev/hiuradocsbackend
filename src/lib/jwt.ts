@@ -1,7 +1,7 @@
 import { sign, verify } from "hono/jwt";
 import type { JWTPayload } from "hono/utils/jwt/types";
-import { 
-  blacklistAccessToken, 
+import {
+  blacklistAccessToken,
   isAccessTokenBlacklisted,
   storeRefreshToken,
   validateRefreshToken,
@@ -17,6 +17,7 @@ export interface TokenPayload extends JWTPayload {
   userId: string;
   email: string;
   username: string;
+  role: "user" | "admin";
   jti: string;
   type: "access" | "refresh";
 }
@@ -35,7 +36,7 @@ function generateJti(): string {
 
 // Generate access token
 export async function generateAccessToken(
-  payload: Pick<TokenPayload, "userId" | "email" | "username">
+  payload: Pick<TokenPayload, "userId" | "email" | "username" | "role">
 ): Promise<{ token: string; expiresIn: number; jti: string }> {
   const now = Math.floor(Date.now() / 1000);
   const jti = generateJti();
@@ -56,7 +57,7 @@ export async function generateAccessToken(
 
 // Generate refresh token
 export async function generateRefreshToken(
-  payload: Pick<TokenPayload, "userId" | "email" | "username">
+  payload: Pick<TokenPayload, "userId" | "email" | "username" | "role">
 ): Promise<{ token: string; expiresIn: number; jti: string }> {
   const now = Math.floor(Date.now() / 1000);
   const jti = generateJti();
@@ -80,7 +81,7 @@ export async function generateRefreshToken(
 
 // Generate both tokens
 export async function generateTokenPair(
-  payload: Pick<TokenPayload, "userId" | "email" | "username">
+  payload: Pick<TokenPayload, "userId" | "email" | "username" | "role">
 ): Promise<TokenPair> {
   const [accessToken, refreshToken] = await Promise.all([
     generateAccessToken(payload),
@@ -135,11 +136,11 @@ export async function invalidateTokens(
 ): Promise<void> {
   try {
     const accessPayload = (await verify(accessToken, JWT_SECRET)) as TokenPayload;
-    
+
     // Calculate remaining TTL for access token
     const now = Math.floor(Date.now() / 1000);
     const remainingTtl = (accessPayload.exp as number) - now;
-    
+
     if (remainingTtl > 0) {
       await blacklistAccessToken(accessPayload.jti, remainingTtl);
     }
@@ -168,6 +169,7 @@ export async function refreshTokens(refreshToken: string): Promise<TokenPair> {
     userId: payload.userId,
     email: payload.email,
     username: payload.username,
+    role: payload.role,
   });
 }
 
