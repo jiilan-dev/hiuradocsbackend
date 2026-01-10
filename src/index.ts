@@ -6,6 +6,7 @@ import { prettyJSON } from "hono/pretty-json";
 import { secureHeaders } from "hono/secure-headers";
 
 import auth from "./routes/auth.route";
+import adminUserRoute from "./routes/admin/usermanagement.admin.route";
 import { ok, notFound, internalError } from "./lib/response";
 import { redis } from "./lib/redis";
 
@@ -33,7 +34,8 @@ app.get("/health", (c) => {
 });
 
 // Routes
-app.route("/api/auth", auth);
+app.route("/api/v1/auth", auth);
+app.route("/api/v1/admin/users", adminUserRoute);
 
 // OpenAPI Security Scheme
 app.openAPIRegistry.registerComponent("securitySchemes", "Bearer", {
@@ -44,7 +46,7 @@ app.openAPIRegistry.registerComponent("securitySchemes", "Bearer", {
 });
 
 // OpenAPI documentation
-app.doc("/api/doc", {
+app.doc("/api/v1/doc", {
   openapi: "3.0.0",
   info: {
     title: "HiuraDocs API",
@@ -53,7 +55,7 @@ app.doc("/api/doc", {
   },
   servers: [
     {
-      url: "http://localhost:3000",
+      url: "http://localhost:4000",
       description: "Development server",
     },
   ],
@@ -66,7 +68,7 @@ app.doc("/api/doc", {
 });
 
 // Swagger UI
-app.get("/api/swagger", swaggerUI({ url: "/api/doc" }));
+app.get("/api/v1/swagger", swaggerUI({ url: "/api/v1/doc" }));
 
 // 404 handler
 app.notFound((c) => {
@@ -76,13 +78,13 @@ app.notFound((c) => {
 // Error handler
 app.onError((err, c) => {
   console.error(`Error: ${err.message}`);
-  const message = process.env.NODE_ENV === "production" 
-    ? "Internal server error" 
+  const message = process.env.NODE_ENV === "production"
+    ? "Internal server error"
     : err.message;
   return internalError(c, message);
 });
 
-const port = parseInt(process.env.PORT || "3000");
+const port = parseInt(process.env.PORT || "4000");
 const isProduction = process.env.NODE_ENV === "production";
 
 // Startup banner
@@ -95,8 +97,8 @@ function printBanner() {
 ╠═══════════════════════════════════════════════════════════════╣
 ║                                                               ║
 ║   🌐 Server:     http://localhost:${String(port).padEnd(26)}║
-║   📖 Swagger:    http://localhost:${port}/api/swagger            ║
-║   📄 OpenAPI:    http://localhost:${port}/api/doc                ║
+║   📖 Swagger:    http://localhost:${port}/api/v1/swagger         ║
+║   📄 OpenAPI:    http://localhost:${port}/api/v1/doc             ║
 ║                                                               ║
 ╠═══════════════════════════════════════════════════════════════╣
 ║                                                               ║

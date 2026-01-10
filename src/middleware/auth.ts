@@ -1,10 +1,24 @@
 import { createMiddleware } from "hono/factory";
-import { jwt } from "hono/jwt";
-import { JWT_SECRET, type TokenPayload } from "../lib/jwt";
+import { verifyToken, type TokenPayload } from "../lib/jwt";
 import { forbidden, unauthorized } from "../lib/response";
 
-export const authMiddleware = jwt({
-  secret: JWT_SECRET,
+export const authMiddleware = createMiddleware(async (c, next) => {
+  const authHeader = c.req.header("Authorization");
+
+  if (!authHeader?.startsWith("Bearer ")) {
+    return unauthorized(c, "Missing or invalid authorization header");
+  }
+
+  const token = authHeader.slice(7);
+
+  try {
+    const payload = await verifyToken(token);
+    c.set("jwtPayload", payload);
+    await next();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Invalid token";
+    return unauthorized(c, message);
+  }
 });
 
 export const optionalAuth = createMiddleware(async (c, next) => {
@@ -13,8 +27,7 @@ export const optionalAuth = createMiddleware(async (c, next) => {
   if (authHeader?.startsWith("Bearer ")) {
     try {
       const token = authHeader.slice(7);
-      const { verify } = await import("hono/jwt");
-      const payload = await verify(token, JWT_SECRET);
+      const payload = await verifyToken(token);
       c.set("jwtPayload", payload);
     } catch {
       // Token invalid, continue without auth

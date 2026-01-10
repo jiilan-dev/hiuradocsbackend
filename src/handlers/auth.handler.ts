@@ -1,23 +1,25 @@
 import type { Context } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
-import { 
-  registerUser, 
-  loginUser, 
-  getUserById, 
+import type { z } from "@hono/zod-openapi";
+import { RegisterSchema, LoginSchema } from "../schemas";
+import {
+  registerUser,
+  loginUser,
+  getUserById,
   logoutUser,
   logoutAllDevices,
-  refreshUserTokens 
+  refreshUserTokens
 } from "../services/auth.service";
 import { getUser } from "../middleware/auth";
 import { verifyRefreshToken } from "../lib/jwt";
-import { 
-  ok, 
-  created, 
-  badRequest, 
-  unauthorized, 
-  forbidden, 
-  notFound, 
-  internalError 
+import {
+  ok,
+  created,
+  badRequest,
+  unauthorized,
+  forbidden,
+  notFound,
+  internalError
 } from "../lib/response";
 
 const REFRESH_TOKEN_COOKIE = "refresh_token";
@@ -37,7 +39,7 @@ function setRefreshTokenCookie(c: Context, token: string, maxAge: number) {
 // Register handler
 export async function register(c: Context) {
   try {
-    const body = c.req.valid("json" as never);
+    const body = await c.req.json() as z.infer<typeof RegisterSchema>;
     const result = await registerUser(body);
 
     // Set refresh token in httpOnly cookie
@@ -51,11 +53,11 @@ export async function register(c: Context) {
     }, "Registration successful");
   } catch (error) {
     const message = error instanceof Error ? error.message : "Registration failed";
-    
+
     if (message.includes("already")) {
       return badRequest(c, message);
     }
-    
+
     throw error;
   }
 }
@@ -63,7 +65,7 @@ export async function register(c: Context) {
 // Login handler
 export async function login(c: Context) {
   try {
-    const body = c.req.valid("json" as never);
+    const body = await c.req.json() as z.infer<typeof LoginSchema>;
     const result = await loginUser(body);
 
     // Set refresh token in httpOnly cookie
@@ -77,15 +79,15 @@ export async function login(c: Context) {
     }, "Login successful");
   } catch (error) {
     const message = error instanceof Error ? error.message : "Login failed";
-    
+
     if (message.includes("Invalid")) {
       return unauthorized(c, message);
     }
-    
+
     if (message.includes("deactivated")) {
       return forbidden(c, message);
     }
-    
+
     throw error;
   }
 }
@@ -128,10 +130,10 @@ export async function refresh(c: Context) {
     }, "Token refreshed successfully");
   } catch (error) {
     const message = error instanceof Error ? error.message : "Token refresh failed";
-    
+
     // Clear invalid refresh token cookie
     deleteCookie(c, REFRESH_TOKEN_COOKIE);
-    
+
     return unauthorized(c, message);
   }
 }
@@ -161,7 +163,7 @@ export async function logout(c: Context) {
   } catch (error) {
     // Clear cookie even if error
     deleteCookie(c, REFRESH_TOKEN_COOKIE);
-    
+
     return ok(c, undefined, "Logged out successfully");
   }
 }
